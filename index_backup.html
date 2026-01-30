@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT Ujian Online - UI Modern</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .question-container {
+            display: none;
+        }
+
+        .question-container.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Logic Stabil untuk Checkbox & Radio */
+        /* Ketika input checked, elemen .selection-card di sebelahnya berubah style */
+        input:checked+.selection-card {
+            border-color: #2563eb;
+            /* blue-600 */
+            background-color: #eff6ff;
+            /* blue-50 */
+        }
+
+        /* Mengubah warna lingkaran indikator huruf A/B/C pada Pilihan Ganda (Fix) */
+        input:checked+.selection-card .radio-indicator {
+            background-color: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        /* Mengubah warna kotak checkbox kecil di dalam */
+        input:checked+.selection-card .checkbox-box {
+            background-color: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        /* Menampilkan ikon centang absolut saat dipilih */
+        input:checked+.selection-card .check-badge {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Khusus Soal Benar/Salah: Warna Custom */
+        input[value="true"]:checked+.selection-card {
+            background-color: #f0fdf4;
+            /* green-50 */
+            border-color: #16a34a;
+            /* green-600 */
+            color: #15803d;
+            /* green-700 */
+        }
+
+        input[value="false"]:checked+.selection-card {
+            background-color: #fef2f2;
+            /* red-50 */
+            border-color: #dc2626;
+            /* red-600 */
+            color: #b91c1c;
+            /* red-700 */
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- HEADER -->
+    <header class="bg-white border-b border-slate-200 z-30 px-4 py-3 flex justify-between items-center h-16 shrink-0">
+        <div class="flex items-center gap-3">
+            <div
+                class="w-10 h-10 bg-blue-600 text-white rounded-lg flex items-center justify-center font-bold shadow-blue-200 shadow-lg">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div class="leading-tight">
+                <h1 class="font-bold text-slate-800 text-sm md:text-base">Ujian Akhir Semester</h1>
+                <p class="text-xs text-slate-500">Teknologi Web Modern • Kls 12 RPL</p>
+            </div>
+        </div>
+
+        <!-- Timer & Menu Toggle -->
+        <div class="flex items-center gap-3 md:gap-6">
+            <div class="flex flex-col items-end mr-2 md:mr-0">
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Sisa Waktu</span>
+                <div class="flex items-center gap-2 text-slate-700 bg-slate-100 px-3 py-1 rounded-md">
+                    <i class="fa-regular fa-clock text-blue-600"></i>
+                    <span id="timer" class="font-mono font-bold text-lg md:text-xl">01:30:00</span>
+                </div>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button id="toggleSidebar"
+                class="md:hidden w-10 h-10 border border-slate-200 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition">
+                <i class="fa-solid fa-grid-2"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <!-- AREA SOAL (KIRI) -->
+        <section class="flex-1 overflow-y-auto p-4 md:p-8 pb-32" id="mainScroll">
+            <div class="max-w-4xl mx-auto">
+
+                <!-- PROGRESS BAR MOBILE -->
+                <div class="md:hidden mb-6">
+                    <div class="flex justify-between text-xs text-slate-500 mb-1">
+                        <span>Progress</span>
+                        <span id="mobileProgressText">1/7</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2">
+                        <div id="mobileProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                            style="width: 14%"></div>
+                    </div>
+                </div>
+
+                <!-- SOAL 1: PILIHAN GANDA (UPDATED FIX) -->
+                <div class="question-container active" data-id="1">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                1</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Pilihan
+                                Ganda</span>
+                        </div>
+
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-8">
+                            Framework CSS manakah yang menggunakan pendekatan <i>utility-first</i> dan memungkinkan
+                            pembuatan desain kustom tanpa menulis CSS tradisional?
+                        </p>
+
+                        <div class="space-y-3">
+                            <!-- Option A -->
+                            <label class="cursor-pointer group block relative">
+                                <input type="radio" name="q1" value="A" class="peer sr-only">
+                                <div
+                                    class="selection-card flex items-center p-4 border-2 border-slate-100 rounded-xl hover:bg-slate-50 transition-all duration-200 relative overflow-hidden">
+                                    <div
+                                        class="radio-indicator w-8 h-8 rounded-full border-2 border-slate-300 flex items-center justify-center text-slate-400 font-bold mr-4 transition-colors">
+                                        A</div>
+                                    <span class="font-medium text-slate-700 group-hover:text-slate-900">Bootstrap</span>
+                                    <i
+                                        class="fa-solid fa-check-circle text-blue-600 absolute right-4 text-xl check-badge opacity-0 transform scale-50 transition-all duration-200"></i>
+                                </div>
+                            </label>
+                            <!-- Option B -->
+                            <label class="cursor-pointer group block relative">
+                                <input type="radio" name="q1" value="B" class="peer sr-only">
+                                <div
+                                    class="selection-card flex items-center p-4 border-2 border-slate-100 rounded-xl hover:bg-slate-50 transition-all duration-200 relative overflow-hidden">
+                                    <div
+                                        class="radio-indicator w-8 h-8 rounded-full border-2 border-slate-300 flex items-center justify-center text-slate-400 font-bold mr-4 transition-colors">
+                                        B</div>
+                                    <span class="font-medium text-slate-700 group-hover:text-slate-900">Tailwind
+                                        CSS</span>
+                                    <i
+                                        class="fa-solid fa-check-circle text-blue-600 absolute right-4 text-xl check-badge opacity-0 transform scale-50 transition-all duration-200"></i>
+                                </div>
+                            </label>
+                            <!-- Option C -->
+                            <label class="cursor-pointer group block relative">
+                                <input type="radio" name="q1" value="C" class="peer sr-only">
+                                <div
+                                    class="selection-card flex items-center p-4 border-2 border-slate-100 rounded-xl hover:bg-slate-50 transition-all duration-200 relative overflow-hidden">
+                                    <div
+                                        class="radio-indicator w-8 h-8 rounded-full border-2 border-slate-300 flex items-center justify-center text-slate-400 font-bold mr-4 transition-colors">
+                                        C</div>
+                                    <span class="font-medium text-slate-700 group-hover:text-slate-900">Bulma</span>
+                                    <i
+                                        class="fa-solid fa-check-circle text-blue-600 absolute right-4 text-xl check-badge opacity-0 transform scale-50 transition-all duration-200"></i>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOAL 2: PILIHAN GANDA KOMPLEKS -->
+                <div class="question-container" data-id="2">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                2</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Pilihan
+                                Ganda Kompleks</span>
+                        </div>
+
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-2">
+                            Elemen manakah yang termasuk Semantic HTML? (Pilih lebih dari satu)
+                        </p>
+                        <p
+                            class="text-sm text-slate-500 italic mb-8 border-l-4 border-yellow-400 pl-3 bg-yellow-50 py-2 rounded-r">
+                            <i class="fa-solid fa-circle-info mr-1"></i> Centang semua jawaban yang benar.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Checkbox A -->
+                            <label class="cursor-pointer select-none relative">
+                                <input type="checkbox" name="q2" value="A" class="peer sr-only">
+                                <div
+                                    class="selection-card p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 transition-all h-full flex items-center">
+                                    <div
+                                        class="checkbox-box w-6 h-6 border-2 border-slate-300 rounded mr-3 flex items-center justify-center text-transparent transition-colors">
+                                        <i class="fa-solid fa-check text-xs"></i>
+                                    </div>
+                                    <span class="font-mono text-slate-700 font-medium">&lt;article&gt;</span>
+                                    <!-- Indikator centang tambahan di pojok -->
+                                    <div
+                                        class="check-badge absolute top-2 right-2 text-blue-600 opacity-0 transition-opacity">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                    </div>
+                                </div>
+                            </label>
+                            <!-- Checkbox B -->
+                            <label class="cursor-pointer select-none relative">
+                                <input type="checkbox" name="q2" value="B" class="peer sr-only">
+                                <div
+                                    class="selection-card p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 transition-all h-full flex items-center">
+                                    <div
+                                        class="checkbox-box w-6 h-6 border-2 border-slate-300 rounded mr-3 flex items-center justify-center text-transparent transition-colors">
+                                        <i class="fa-solid fa-check text-xs"></i>
+                                    </div>
+                                    <span class="font-mono text-slate-700 font-medium">&lt;div&gt;</span>
+                                    <div
+                                        class="check-badge absolute top-2 right-2 text-blue-600 opacity-0 transition-opacity">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                    </div>
+                                </div>
+                            </label>
+                            <!-- Checkbox C -->
+                            <label class="cursor-pointer select-none relative">
+                                <input type="checkbox" name="q2" value="C" class="peer sr-only">
+                                <div
+                                    class="selection-card p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 transition-all h-full flex items-center">
+                                    <div
+                                        class="checkbox-box w-6 h-6 border-2 border-slate-300 rounded mr-3 flex items-center justify-center text-transparent transition-colors">
+                                        <i class="fa-solid fa-check text-xs"></i>
+                                    </div>
+                                    <span class="font-mono text-slate-700 font-medium">&lt;footer&gt;</span>
+                                    <div
+                                        class="check-badge absolute top-2 right-2 text-blue-600 opacity-0 transition-opacity">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                    </div>
+                                </div>
+                            </label>
+                            <!-- Checkbox D -->
+                            <label class="cursor-pointer select-none relative">
+                                <input type="checkbox" name="q2" value="D" class="peer sr-only">
+                                <div
+                                    class="selection-card p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 transition-all h-full flex items-center">
+                                    <div
+                                        class="checkbox-box w-6 h-6 border-2 border-slate-300 rounded mr-3 flex items-center justify-center text-transparent transition-colors">
+                                        <i class="fa-solid fa-check text-xs"></i>
+                                    </div>
+                                    <span class="font-mono text-slate-700 font-medium">&lt;span&gt;</span>
+                                    <div
+                                        class="check-badge absolute top-2 right-2 text-blue-600 opacity-0 transition-opacity">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOAL 3: BENAR / SALAH -->
+                <div class="question-container" data-id="3">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                3</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Benar
+                                / Salah</span>
+                        </div>
+
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-8">
+                            "JavaScript hanya dapat berjalan di sisi klien (browser) dan tidak mungkin berjalan di sisi
+                            server."
+                        </p>
+
+                        <div class="flex flex-col md:flex-row gap-4">
+                            <label class="flex-1 cursor-pointer group relative">
+                                <input type="radio" name="q3" value="true" class="peer sr-only">
+                                <div
+                                    class="selection-card h-32 rounded-xl border-2 border-slate-200 flex flex-col items-center justify-center gap-2 hover:bg-green-50 hover:border-green-300 transition-all relative overflow-hidden">
+                                    <i class="fa-solid fa-check-circle text-4xl mb-1"></i>
+                                    <span class="font-bold text-lg">BENAR</span>
+                                    <div
+                                        class="check-badge absolute top-3 right-3 bg-white rounded-full p-1 shadow-sm opacity-0 transition-all">
+                                        <i class="fa-solid fa-circle-check text-green-600 text-xl"></i>
+                                    </div>
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer group relative">
+                                <input type="radio" name="q3" value="false" class="peer sr-only">
+                                <div
+                                    class="selection-card h-32 rounded-xl border-2 border-slate-200 flex flex-col items-center justify-center gap-2 hover:bg-red-50 hover:border-red-300 transition-all relative overflow-hidden">
+                                    <i class="fa-solid fa-times-circle text-4xl mb-1"></i>
+                                    <span class="font-bold text-lg">SALAH</span>
+                                    <div
+                                        class="check-badge absolute top-3 right-3 bg-white rounded-full p-1 shadow-sm opacity-0 transition-all">
+                                        <i class="fa-solid fa-circle-check text-red-600 text-xl"></i>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOAL 4: MENJODOHKAN -->
+                <div class="question-container" data-id="4">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                4</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Menjodohkan</span>
+                        </div>
+
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-8">
+                            Cocokkan logo teknologi berikut dengan fungsinya yang paling tepat.
+                        </p>
+
+                        <div class="space-y-6 bg-slate-50 p-6 rounded-xl border border-slate-200">
+                            <!-- Pair 1 -->
+                            <div
+                                class="flex flex-col md:flex-row items-center justify-between gap-6 p-4 bg-white rounded-xl shadow-sm border border-slate-100">
+                                <div class="flex flex-col items-center gap-2 w-full md:w-1/3">
+                                    <div
+                                        class="w-20 h-20 bg-slate-100 rounded-lg flex items-center justify-center p-2 border border-slate-200">
+                                        <img src="https://placehold.co/100x100/777BB4/ffffff.png?text=PHP"
+                                            alt="PHP Logo" class="w-full h-full object-contain rounded">
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Gambar
+                                        A</span>
+                                </div>
+                                <i
+                                    class="fa-solid fa-arrow-right-arrow-left text-slate-300 hidden md:block text-xl"></i>
+                                <div class="w-full md:w-1/2">
+                                    <label class="block mb-2 text-sm font-medium text-slate-700">Pasangan yang
+                                        tepat:</label>
+                                    <div class="relative">
+                                        <select
+                                            class="w-full p-4 pl-12 bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 appearance-none cursor-pointer">
+                                            <option value="" selected disabled>-- Pilih Fungsi --</option>
+                                            <option value="1">Backend / Server Side Scripting</option>
+                                            <option value="2">Styling & Layout Halaman</option>
+                                        </select>
+                                        <div
+                                            class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-blue-600">
+                                            <i class="fa-solid fa-puzzle-piece"></i></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pair 2 -->
+                            <div
+                                class="flex flex-col md:flex-row items-center justify-between gap-6 p-4 bg-white rounded-xl shadow-sm border border-slate-100">
+                                <div class="flex flex-col items-center gap-2 w-full md:w-1/3">
+                                    <div
+                                        class="w-20 h-20 bg-slate-100 rounded-lg flex items-center justify-center p-2 border border-slate-200">
+                                        <img src="https://placehold.co/100x100/00758F/ffffff.png?text=SQL"
+                                            alt="SQL Logo" class="w-full h-full object-contain rounded">
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Gambar
+                                        B</span>
+                                </div>
+                                <i
+                                    class="fa-solid fa-arrow-right-arrow-left text-slate-300 hidden md:block text-xl"></i>
+                                <div class="w-full md:w-1/2">
+                                    <label class="block mb-2 text-sm font-medium text-slate-700">Pasangan yang
+                                        tepat:</label>
+                                    <div class="relative">
+                                        <select
+                                            class="w-full p-4 pl-12 bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 appearance-none cursor-pointer">
+                                            <option value="" selected disabled>-- Pilih Fungsi --</option>
+                                            <option value="1">Backend / Server Side Scripting</option>
+                                            <option value="3">Manajemen Database Relasional</option>
+                                        </select>
+                                        <div
+                                            class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-blue-600">
+                                            <i class="fa-solid fa-puzzle-piece"></i></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOAL 5: URAIAN PENDEK -->
+                <div class="question-container" data-id="5">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                5</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Isian
+                                Singkat</span>
+                        </div>
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-4">
+                            Apa kepanjangan dari istilah <strong>API</strong> dalam pengembangan perangkat lunak?
+                        </p>
+                        <div class="relative">
+                            <input type="text"
+                                class="w-full px-5 py-4 text-lg bg-white border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:ring-0 outline-none transition-colors"
+                                placeholder="Ketik jawaban Anda di sini...">
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"><i
+                                    class="fa-solid fa-keyboard"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOAL 6: URAIAN PANJANG (ESSAY) -->
+                <div class="question-container" data-id="6">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                6</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Essay</span>
+                        </div>
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-6">
+                            Jelaskan secara rinci perbedaan antara metode HTTP <strong>GET</strong> dan
+                            <strong>POST</strong> serta kapan sebaiknya masing-masing digunakan!
+                        </p>
+                        <div
+                            class="border border-slate-300 rounded-xl overflow-hidden focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all shadow-sm">
+                            <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex gap-2">
+                                <button class="p-2 hover:bg-slate-200 rounded text-slate-600"><i
+                                        class="fa-solid fa-bold"></i></button>
+                                <button class="p-2 hover:bg-slate-200 rounded text-slate-600"><i
+                                        class="fa-solid fa-italic"></i></button>
+                                <button class="p-2 hover:bg-slate-200 rounded text-slate-600"><i
+                                        class="fa-solid fa-underline"></i></button>
+                            </div>
+                            <textarea class="w-full p-4 h-48 outline-none resize-none text-slate-700 leading-relaxed"
+                                placeholder="Mulai menulis jawaban essay Anda..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SOAL 7: MENJODOHKAN (GAMBAR) -->
+                <div class="question-container" data-id="7">
+                    <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span
+                                class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold shadow-md shadow-blue-200">No.
+                                7</span>
+                            <span
+                                class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-semibold uppercase tracking-wide">Pasangkan
+                                Gambar</span>
+                        </div>
+
+                        <p class="text-lg md:text-xl font-medium text-slate-800 leading-relaxed mb-8">
+                            Pasangkan Bendera Negara berikut dengan Landmark ikonik yang sesuai dengan cara mengklik
+                            gambar landmark yang benar.
+                        </p>
+
+                        <div class="space-y-8">
+                            <!-- Soal A -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-16 h-10 shadow border border-white overflow-hidden rounded">
+                                        <!-- Gambar Bendera Jepang Placeholder -->
+                                        <img src="https://placehold.co/100x60/red/white.png?text=JP"
+                                            alt="Bendera Jepang" class="w-full h-full object-cover">
+                                    </div>
+                                    <span class="font-semibold text-slate-700">Jepang</span>
+                                    <div class="h-px bg-slate-300 flex-1 mx-2"></div>
+                                    <span class="text-xs text-slate-500 font-medium uppercase">Pilih Pasangan:</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <!-- Opsi 1 -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_jp" value="liberty" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Liberty"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                USA</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                    <!-- Opsi 2 (Benar) -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_jp" value="fuji" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Gn+Fuji"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                Jepang</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                    <!-- Opsi 3 -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_jp" value="eiffel" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Eiffel"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                Prancis</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                    <!-- Opsi 4 -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_jp" value="monas" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Monas"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                Indonesia</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Soal B -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-16 h-10 shadow border border-white overflow-hidden rounded">
+                                        <!-- Gambar Bendera Prancis Placeholder -->
+                                        <img src="https://placehold.co/100x60/blue/white.png?text=FR"
+                                            alt="Bendera Prancis" class="w-full h-full object-cover">
+                                    </div>
+                                    <span class="font-semibold text-slate-700">Prancis</span>
+                                    <div class="h-px bg-slate-300 flex-1 mx-2"></div>
+                                    <span class="text-xs text-slate-500 font-medium uppercase">Pilih Pasangan:</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <!-- Opsi 1 -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_fr" value="fuji" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Gn+Fuji"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                Jepang</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                    <!-- Opsi 2 (Benar) -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_fr" value="eiffel" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Eiffel"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                Prancis</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                    <!-- Opsi 3 -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_fr" value="liberty" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Liberty"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                USA</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                    <!-- Opsi 4 -->
+                                    <label class="cursor-pointer relative group">
+                                        <input type="radio" name="match_fr" value="opera" class="peer sr-only">
+                                        <div
+                                            class="selection-card rounded-xl border-2 border-slate-200 overflow-hidden relative hover:border-blue-400 transition-all">
+                                            <img src="https://placehold.co/200x150/e2e8f0/64748b.png?text=Opera+House"
+                                                class="w-full h-24 object-cover opacity-80 group-hover:opacity-100 transition">
+                                            <div
+                                                class="absolute bottom-0 w-full bg-black/50 text-white text-[10px] text-center py-1">
+                                                Australia</div>
+                                            <div
+                                                class="check-badge absolute top-2 right-2 bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-lg opacity-0 transition-all scale-50">
+                                                <i class="fa-solid fa-check text-xs"></i></div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SIDEBAR NAVIGASI (KANAN) -->
+        <aside id="sidebar"
+            class="fixed inset-y-0 right-0 w-80 bg-white shadow-2xl transform translate-x-full md:translate-x-0 md:static md:shadow-none border-l border-slate-200 transition-transform duration-300 z-40 flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <h3 class="font-bold text-slate-700"><i class="fa-solid fa-map mr-2"></i>Navigasi Soal</h3>
+                <button id="closeSidebar" class="md:hidden p-2 text-slate-500 hover:bg-slate-100 rounded-lg">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+
+            <div class="p-6 flex-1 overflow-y-auto">
+                <div class="grid grid-cols-4 gap-3">
+                    <button onclick="goTo(1)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-blue-600 bg-blue-600 text-white font-bold hover:opacity-90 transition shadow-md"
+                        data-idx="1">1</button>
+                    <button onclick="goTo(2)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+                        data-idx="2">2</button>
+                    <button onclick="goTo(3)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+                        data-idx="3">3</button>
+                    <button onclick="goTo(4)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+                        data-idx="4">4</button>
+                    <button onclick="goTo(5)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+                        data-idx="5">5</button>
+                    <button onclick="goTo(6)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+                        data-idx="6">6</button>
+                    <button onclick="goTo(7)"
+                        class="nav-item w-full aspect-square rounded-lg border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+                        data-idx="7">7</button>
+                </div>
+
+                <div class="mt-8 space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Keterangan</h4>
+                    <div class="flex items-center gap-3 text-sm text-slate-600">
+                        <div class="w-4 h-4 bg-blue-600 rounded border border-blue-600"></div> Saat ini
+                    </div>
+                    <div class="flex items-center gap-3 text-sm text-slate-600">
+                        <div class="w-4 h-4 bg-green-500 rounded border border-green-500"></div> Sudah Dijawab
+                    </div>
+                    <div class="flex items-center gap-3 text-sm text-slate-600">
+                        <div class="w-4 h-4 bg-yellow-400 rounded border border-yellow-400"></div> Ragu-ragu
+                    </div>
+                    <div class="flex items-center gap-3 text-sm text-slate-600">
+                        <div class="w-4 h-4 bg-white border-2 border-slate-300 rounded"></div> Belum Dijawab
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <button id="stopExamBtn"
+                    class="w-full py-3 bg-red-50 text-red-600 font-bold rounded-xl hover:bg-red-100 transition border border-red-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-power-off"></i> Hentikan Ujian
+                </button>
+            </div>
+        </aside>
+
+        <!-- OVERLAY (Mobile Sidebar) -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden glass-effect"></div>
+
+        <!-- MODAL KONFIRMASI HENTIKAN UJIAN -->
+        <div id="stopModal" class="fixed inset-0 z-50 hidden">
+            <!-- Backdrop -->
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0"
+                id="stopModalBackdrop"></div>
+
+            <!-- Modal Content -->
+            <div class="absolute inset-0 flex items-center justify-center p-4">
+                <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl transform scale-95 opacity-0 transition-all duration-200 border border-slate-100"
+                    id="stopModalContent">
+                    <div class="p-6 text-center">
+                        <div
+                            class="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-5 text-2xl ring-4 ring-red-50/50">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Hentikan Ujian?</h3>
+                        <p class="text-slate-500 mb-8 text-sm leading-relaxed">
+                            Waktu pengerjaan masih tersisa. Apakah Anda yakin ingin mengakhiri sesi ujian ini sekarang?
+                            <br><b>Jawaban Anda akan disimpan otomatis.</b>
+                        </p>
+                        <div class="flex gap-3">
+                            <button id="cancelStopBtn"
+                                class="flex-1 py-3 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 active:bg-slate-100 transition shadow-sm">
+                                Batal
+                            </button>
+                            <button id="confirmStopBtn"
+                                class="flex-1 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 active:bg-red-800 shadow-lg shadow-red-200 transition">
+                                Ya, Hentikan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER CONTROLS -->
+    <footer class="bg-white border-t border-slate-200 p-4 shrink-0 z-30">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+
+            <button id="prevBtn" onclick="moveSlide(-1)"
+                class="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-bold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+                <i class="fa-solid fa-chevron-left"></i> <span class="hidden sm:inline">Sebelumnya</span>
+            </button>
+
+            <label
+                class="flex items-center gap-3 cursor-pointer select-none bg-yellow-50 px-4 py-2 rounded-xl border border-yellow-200 hover:bg-yellow-100 transition">
+                <input type="checkbox" id="raguCheck"
+                    class="w-5 h-5 rounded text-yellow-500 focus:ring-yellow-500 border-yellow-400">
+                <span class="text-yellow-700 font-bold text-sm">Ragu-ragu</span>
+            </label>
+
+            <button id="nextBtn" onclick="moveSlide(1)"
+                class="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 hover:shadow-blue-300 hover:-translate-y-0.5 transform">
+                <span class="hidden sm:inline">Selanjutnya</span> <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+        </div>
+    </footer>
+
+    <script>
+        // STATE MANAGEMENT
+        let currentIdx = 1;
+        const totalQuestions = 7;
+        const answers = {};
+        const flagged = new Set();
+
+        const questions = document.querySelectorAll('.question-container');
+        const navItems = document.querySelectorAll('.nav-item');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const raguCheck = document.getElementById('raguCheck');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const mobileProgressText = document.getElementById('mobileProgressText');
+        const mobileProgressBar = document.getElementById('mobileProgressBar');
+
+        function startTimer(duration, display) {
+            let timer = duration, hours, minutes, seconds;
+            setInterval(function () {
+                hours = parseInt(timer / 3600, 10);
+                minutes = parseInt((timer % 3600) / 60, 10);
+                seconds = parseInt(timer % 60, 10);
+
+                hours = hours < 10 ? "0" + hours : hours;
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                display.textContent = hours + ":" + minutes + ":" + seconds;
+                if (--timer < 0) { timer = 0; alert("Waktu Habis!"); }
+            }, 1000);
+        }
+
+        window.onload = function () {
+            startTimer(5400, document.querySelector('#timer'));
+            updateUI();
+        };
+
+        function goTo(idx) {
+            currentIdx = idx;
+            updateUI();
+            closeSidebarMobile();
+        }
+
+        function moveSlide(step) {
+            const target = currentIdx + step;
+            if (target >= 1 && target <= totalQuestions) {
+                currentIdx = target;
+                updateUI();
+            } else if (target > totalQuestions) {
+                alert("Konfirmasi: Kumpulkan jawaban sekarang?");
+            }
+        }
+
+        function updateUI() {
+            questions.forEach(q => {
+                q.classList.remove('active');
+                if (parseInt(q.dataset.id) === currentIdx) {
+                    q.classList.add('active');
+                }
+            });
+
+            prevBtn.disabled = currentIdx === 1;
+
+            if (currentIdx === totalQuestions) {
+                nextBtn.innerHTML = '<span class="hidden sm:inline">Selesai</span> <i class="fa-solid fa-check"></i>';
+                nextBtn.className = "flex items-center gap-2 px-6 py-2.5 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition shadow-lg shadow-green-200 hover:shadow-green-300 hover:-translate-y-0.5 transform";
+            } else {
+                nextBtn.innerHTML = '<span class="hidden sm:inline">Selanjutnya</span> <i class="fa-solid fa-chevron-right"></i>';
+                nextBtn.className = "flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 hover:shadow-blue-300 hover:-translate-y-0.5 transform";
+            }
+
+            navItems.forEach(item => {
+                const idx = parseInt(item.dataset.idx);
+                item.className = "nav-item w-full aspect-square rounded-lg border-2 font-bold transition flex items-center justify-center relative";
+                if (idx === currentIdx) {
+                    item.classList.add('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-md');
+                } else if (flagged.has(idx)) {
+                    item.classList.add('bg-yellow-400', 'text-white', 'border-yellow-400');
+                    item.innerHTML = idx + '<i class="fa-solid fa-flag text-[8px] absolute top-1 right-1"></i>';
+                } else if (answers[idx]) {
+                    item.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                } else {
+                    item.classList.add('bg-white', 'text-slate-600', 'border-slate-200', 'hover:bg-slate-50');
+                }
+            });
+
+            raguCheck.checked = flagged.has(currentIdx);
+
+            mobileProgressText.innerText = `${currentIdx}/${totalQuestions}`;
+            const percentage = (currentIdx / totalQuestions) * 100;
+            mobileProgressBar.style.width = `${percentage}%`;
+
+            document.getElementById('mainScroll').scrollTop = 0;
+        }
+
+        raguCheck.addEventListener('change', (e) => {
+            if (e.target.checked) { flagged.add(currentIdx); } else { flagged.delete(currentIdx); }
+            updateUI();
+        });
+
+        const toggleBtn = document.getElementById('toggleSidebar');
+        const closeSidebarBtn = document.getElementById('closeSidebar');
+
+        function openSidebarMobile() { sidebar.classList.remove('translate-x-full'); overlay.classList.remove('hidden'); }
+        function closeSidebarMobile() { sidebar.classList.add('translate-x-full'); overlay.classList.add('hidden'); }
+
+        toggleBtn.addEventListener('click', openSidebarMobile);
+        closeSidebarBtn.addEventListener('click', closeSidebarMobile);
+        overlay.addEventListener('click', closeSidebarMobile);
+
+        document.body.addEventListener('change', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') {
+                answers[currentIdx] = true;
+            }
+        });
+
+        // --- LOGIKA MODAL HENTIKAN UJIAN ---
+        const stopExamBtn = document.getElementById('stopExamBtn');
+        const stopModal = document.getElementById('stopModal');
+        const stopModalBackdrop = document.getElementById('stopModalBackdrop');
+        const stopModalContent = document.getElementById('stopModalContent');
+        const cancelStopBtn = document.getElementById('cancelStopBtn');
+        const confirmStopBtn = document.getElementById('confirmStopBtn');
+
+        function openStopModal() {
+            stopModal.classList.remove('hidden');
+            // Trigger reflow agar transisi CSS berjalan
+            void stopModal.offsetWidth;
+
+            stopModalBackdrop.classList.remove('opacity-0');
+            stopModalContent.classList.remove('scale-95', 'opacity-0');
+            stopModalContent.classList.add('scale-100', 'opacity-100');
+        }
+
+        function closeStopModal() {
+            stopModalBackdrop.classList.add('opacity-0');
+            stopModalContent.classList.remove('scale-100', 'opacity-100');
+            stopModalContent.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                stopModal.classList.add('hidden');
+            }, 200); // Sesuaikan dengan durasi CSS transition
+        }
+
+        stopExamBtn.addEventListener('click', openStopModal);
+        cancelStopBtn.addEventListener('click', closeStopModal);
+        stopModalBackdrop.addEventListener('click', closeStopModal);
+
+        confirmStopBtn.addEventListener('click', () => {
+            alert('Ujian telah dihentikan. Terima kasih.');
+            closeStopModal();
+        });
+
+    </script>
+</body>
+
+</html>
